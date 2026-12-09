@@ -166,6 +166,10 @@
   @media (max-width:800px){ .grid{grid-template-columns:1fr 1fr} }
   .ani{height:1em;width:auto;vertical-align:bottom}
   .ani.mes{height:1.15em}
+  .ani.wide{height:1.5em}
+  .vis .ani{height:1.6em}
+  .vis .ani.wide{height:2em}
+  .vis .ani.mes{height:1.6em}
 </style>
 </head>
 <body>
@@ -236,7 +240,12 @@ function picHTML(id, small){
 const P = {
   pulpo:`<img class="ani" src="images/pulpo.png" alt="el pulpo" onerror="this.replaceWith('🐙')">`,
   tiburon:`<img class="ani" src="images/tiburon.png" alt="el tiburón" onerror="this.replaceWith('🦈')">`,
-  tortuga:`<img class="ani" src="images/tortuga.png" alt="la tortuga marina" onerror="this.replaceWith('🐢')">`
+  tortuga:`<img class="ani" src="images/tortuga.png" alt="la tortuga marina" onerror="this.replaceWith('🐢')">`,
+  primavera:`<img class="ani" src="images/primavera.png" alt="la primavera" onerror="this.replaceWith('🌸')">`,
+  verano:`<img class="ani" src="images/verano.png" alt="el verano" onerror="this.replaceWith('☀️')">`,
+  otono:`<img class="ani" src="images/otono.png" alt="el otoño" onerror="this.replaceWith('🍂')">`,
+  invierno:`<img class="ani" src="images/invierno.png" alt="el invierno" onerror="this.replaceWith('❄️')">`,
+  nieve:`<img class="ani wide" src="images/nieve-y-sol.png" alt="snow in one place, sun in another" onerror="this.replaceWith('❄️⛄ ❓ 🌴☀️')">`
 };
 const TOPICS = [
 {
@@ -277,7 +286,26 @@ const TOPICS = [
   task:null
 },
 {
-  title:"Los meses del año", en:"Months of the Year", date:"Dec 2", ico:"🗓️", color:"#e4572e",
+  title:"Uno y más de uno", en:"One and More Than One", date:"Dec 2", ico:"🐈", color:"#d63384",
+  goal:"I can tell one thing from more than one.<br>I can say <b>Hay dos gatos.</b>",
+  words:[["🐈","un gato","one cat"],["🐈🐈","dos gatos","two cats"],["🐄","una vaca","one cow"],["🐄🐄🐄","tres vacas","three cows"],["🐈🐄","dos animales","two animals"]],
+  sounds:[{title:"Escucho el final", syl:["gato → gatos","animal → animales"], words:[["gatos","GA-tos"],["vacas","VA-cas"],["animales","a-ni-MA-les"]], tip:"Listen all the way to the end. The ending tells you there is more than one.", talk:[["¿Cuántos gatos hay?","How many cats are there?"],["Hay dos gatos.","There are two cats."],["¿Y vacas?","And cows?"],["Hay tres vacas.","There are three cows."]]}],
+  turns:[
+    {dir:"<b>One</b> or <b>more than one</b>? A or B?", vis:"🐈", q:"¿Qué hay?", choices:["un gato","dos gatos"], c:0, ans:"Hay un gato.", en:"There is one cat."},
+    {dir:"Count! Answer with <b>Hay…</b>", vis:"🐈🐈", q:"¿Cuántos gatos hay?", ans:"Hay dos gatos.", en:"There are two cats."},
+    {dir:"Count the cows. A, B, or C?", vis:"🐄🐄🐄", q:"¿Cuántas vacas hay?", choices:["una vaca","dos vacas","tres vacas"], c:2, ans:"Hay tres vacas.", en:"There are three cows."},
+    {tell:true, pic:"granja", title:"¿Qué ven Lía y Tomás?", lines:["Lía ve un gato.","Tomás ve dos gatos.","Lía ve una vaca.","Tomás ve tres vacas."]},
+    {pic:"granja", dir:"Answer about the story. A or B?", q:"¿Quién ve dos gatos?", choices:["Lía","Tomás"], c:1, ans:"Tomás.", en:"Tomás sees two cats."},
+    {dir:"Make it <b>more than one</b>.", vis:"🐈 ➜ 🐈🐈", q:"gato ➜ ?", ans:"gatos", en:"cats (gato adds -s)"},
+    {dir:"Make it <b>more than one</b>. A, B, or C?", vis:"🐈🐄 ➜ 🐈🐄🐈🐄", q:"animal ➜ ?", choices:["animals","animales","animalos"], c:1, ans:"animales", en:"animals (animal adds -es)"},
+    {dir:"Your turn! Say it or type it in the chat.", vis:"🐄🐄", q:"¿Qué hay?", ans:"Hay dos vacas.", en:"There are two cows."}
+  ],
+  task:{title:"Dibuja un gato y dos gatos", en:"Draw and label un gato / dos gatos",
+    steps:["Draw one cat.","Draw two cats.","Label them: <b>un gato</b> and <b>dos gatos</b>.","Show your drawing and say <b>Hay dos gatos.</b>"],
+    frame:"Hay un gato. &nbsp; Hay dos gatos.", bank:["un gato","dos gatos"]}
+},
+{
+  title:"Los meses del año", en:"Months of the Year", date:"Dec 9", ico:"🗓️", color:"#e4572e",
   goal:"I can recognize the months of the year.<br>I can answer <b>¿En qué mes estamos?</b>",
   vocab:[{head:"enero a junio", sub:"January to June", words:[[cal(1),"enero","January"],[cal(2),"febrero","February"],[cal(3),"marzo","March"],[cal(4),"abril","April"],[cal(5),"mayo","May"],[cal(6),"junio","June"]]},
          {head:"julio a diciembre", sub:"July to December", words:[[cal(7),"julio","July"],[cal(8),"agosto","August"],[cal(9),"septiembre","September"],[cal(10),"octubre","October"],[cal(11),"noviembre","November"],[cal(12),"diciembre","December"]]}],
@@ -300,42 +328,24 @@ const TOPICS = [
     frame:"Estamos en ____. &nbsp; Es ____.", bank:["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]}
 },
 {
-  title:"Las estaciones", en:"Seasons", date:"Dec 9", ico:"🍂", color:"#5b8c2a",
+  title:"Las estaciones", en:"Seasons", date:"Dec 16", ico:"🍂", color:"#5b8c2a",
   goal:"I can name the four seasons.<br>I can match a season with a picture.",
-  words:[["🌸","la primavera","spring"],["☀️","el verano","summer"],["🍂","el otoño","autumn / fall"],["❄️","el invierno","winter"]],
+  words:[[P.primavera,"la primavera","spring"],[P.verano,"el verano","summer"],[P.otono,"el otoño","autumn / fall"],[P.invierno,"el invierno","winter"]],
   sounds:[{title:"Repaso: b, t, n, ñ", syl:["ba","ta","na","ña","bo","to","no","ño"], words:[["bota","BO-ta"],["mano","MA-no"],["piña","PI-ña"]], tip:"n and ñ are not the same letter. Listen: ma + no = mano, pi + ña = piña", talk:[["¿Qué estación es?","What season is it?"],["Es verano.","It is summer."],["¿Te gusta el verano?","Do you like summer?"],["Sí. Me gusta el verano.","Yes. I like summer."]]}],
   turns:[
-    {dir:"What season? A, B, or C?", vis:"🌸🌷", q:"¿Qué estación es?", choices:["el invierno","la primavera","el otoño"], c:1, ans:"Es primavera.", en:"It is spring."},
-    {dir:"Say it with <b>Es…</b>", vis:"☀️🏖️", q:"¿Qué estación es?", ans:"Es verano.", en:"It is summer."},
-    {dir:"The leaves are falling! A or B?", vis:"🍂🍁", q:"¿Qué estación es?", choices:["Es otoño.","Es verano."], c:0, ans:"Es otoño.", en:"It is autumn."},
+    {dir:"What season? A, B, or C?", vis:P.primavera, q:"¿Qué estación es?", choices:["el invierno","la primavera","el otoño"], c:1, ans:"Es primavera.", en:"It is spring."},
+    {dir:"Say it with <b>Es…</b>", vis:P.verano, q:"¿Qué estación es?", ans:"Es verano.", en:"It is summer."},
+    {dir:"The leaves are falling! A or B?", vis:P.otono, q:"¿Qué estación es?", choices:["Es otoño.","Es verano."], c:0, ans:"Es otoño.", en:"It is autumn."},
     {tell:true, pic:"estaciones", title:"Cuatro dibujos", lines:["En el dibujo de primavera hay flores.","En el dibujo de verano hay sol.","En el dibujo de otoño hay hojas.","En el dibujo de invierno hay nieve."]},
     {pic:"estaciones", dir:"Answer about the story. A, B, or C?", q:"¿Qué dibujo tiene flores?", choices:["primavera","otoño","invierno"], c:0, ans:"El dibujo de primavera.", en:"The spring picture."},
     {pic:"estaciones", dir:"Answer about the story.", q:"¿En qué dibujo hay hojas?", ans:"En el dibujo de otoño.", en:"In the autumn picture."},
-    {dir:"Think! Does winter have snow <b>everywhere</b>?", vis:"❄️⛄ ❓ 🌴☀️", q:"¿Hay nieve en todas partes?", ans:"No.", en:"No. Seasons look different in different places."},
-    {dir:"Your turn! Pick a season. Say it or type it in the chat.", vis:"🌸 ☀️ 🍂 ❄️", q:"¿Qué estación te gusta?", ans:"Me gusta el verano.", en:"Any choice works! Example: I like summer."}
+    {dir:"Think! Does winter have snow <b>everywhere</b>?", vis:P.nieve, q:"¿Hay nieve en todas partes?", ans:"No.", en:"No. Seasons look different in different places."},
+    {dir:"Which season? A, B, or C?", vis:cals(12,1,2), q:"diciembre, enero, febrero: ¿Qué estación es?", choices:["Es verano.","Es invierno.","Es primavera."], c:1, ans:"Es invierno.", en:"It is winter. In Florida it is still warm! Is it snowy where you live?"},
+    {dir:"Your turn! Pick a season. Say it or type it in the chat.", vis:P.primavera+" "+P.verano+" "+P.otono+" "+P.invierno, q:"¿Qué estación te gusta?", ans:"Me gusta el verano.", en:"Any choice works! Example: I like summer."}
   ],
   task:{title:"Dibuja una estación", en:"Draw and label 1 season",
     steps:["Draw one season. It can look like where you live!","Write the season name.","Show your drawing and say <b>Es…</b>"],
     frame:"Es ____.", bank:["la primavera","el verano","el otoño","el invierno"]}
-},
-{
-  title:"Uno y más de uno", en:"One and More Than One", date:"Dec 16", ico:"🐈", color:"#d63384",
-  goal:"I can tell one thing from more than one.<br>I can say <b>Hay dos gatos.</b>",
-  words:[["🐈","un gato","one cat"],["🐈🐈","dos gatos","two cats"],["🐄","una vaca","one cow"],["🐄🐄🐄","tres vacas","three cows"],["🐈🐄","dos animales","two animals"]],
-  sounds:[{title:"Escucho el final", syl:["gato → gatos","animal → animales"], words:[["gatos","GA-tos"],["vacas","VA-cas"],["animales","a-ni-MA-les"]], tip:"Listen all the way to the end. The ending tells you there is more than one.", talk:[["¿Cuántos gatos hay?","How many cats are there?"],["Hay dos gatos.","There are two cats."],["¿Y vacas?","And cows?"],["Hay tres vacas.","There are three cows."]]}],
-  turns:[
-    {dir:"<b>One</b> or <b>more than one</b>? A or B?", vis:"🐈", q:"¿Qué hay?", choices:["un gato","dos gatos"], c:0, ans:"Hay un gato.", en:"There is one cat."},
-    {dir:"Count! Answer with <b>Hay…</b>", vis:"🐈🐈", q:"¿Cuántos gatos hay?", ans:"Hay dos gatos.", en:"There are two cats."},
-    {dir:"Count the cows. A, B, or C?", vis:"🐄🐄🐄", q:"¿Cuántas vacas hay?", choices:["una vaca","dos vacas","tres vacas"], c:2, ans:"Hay tres vacas.", en:"There are three cows."},
-    {tell:true, pic:"granja", title:"¿Qué ven Lía y Tomás?", lines:["Lía ve un gato.","Tomás ve dos gatos.","Lía ve una vaca.","Tomás ve tres vacas."]},
-    {pic:"granja", dir:"Answer about the story. A or B?", q:"¿Quién ve dos gatos?", choices:["Lía","Tomás"], c:1, ans:"Tomás.", en:"Tomás sees two cats."},
-    {dir:"Make it <b>more than one</b>.", vis:"🐈 ➜ 🐈🐈", q:"gato ➜ ?", ans:"gatos", en:"cats (gato adds -s)"},
-    {dir:"Make it <b>more than one</b>. A, B, or C?", vis:"🐈🐄 ➜ 🐈🐄🐈🐄", q:"animal ➜ ?", choices:["animals","animales","animalos"], c:1, ans:"animales", en:"animals (animal adds -es)"},
-    {dir:"Your turn! Say it or type it in the chat.", vis:"🐄🐄", q:"¿Qué hay?", ans:"Hay dos vacas.", en:"There are two cows."}
-  ],
-  task:{title:"Dibuja un gato y dos gatos", en:"Draw and label un gato / dos gatos",
-    steps:["Draw one cat.","Draw two cats.","Label them: <b>un gato</b> and <b>dos gatos</b>.","Show your drawing and say <b>Hay dos gatos.</b>"],
-    frame:"Hay un gato. &nbsp; Hay dos gatos.", bank:["un gato","dos gatos"]}
 },
 {
   title:"Vamos de picnic", en:"Let's Have a Picnic", date:"Jan 6", ico:"🧺", color:"#2a9d8f",
@@ -380,11 +390,11 @@ const TOPICS = [
 {
   title:"Repaso del trimestre", en:"Quarter 2 Review", date:"Jan 20", ico:"⭐", color:"#14b8a6",
   goal:"I can use words from this quarter.<br>I can show what I understand.",
-  vocab:[{head:"Repaso", sub:"Words we know", words:[[P.pulpo,"el pulpo","octopus"],[cal(1),"enero","January"],["🌸","la primavera","spring"],["🐈🐈","dos gatos","two cats"],["🧺","mi canasta","my basket"],["🙏","por favor","please"]]}],
+  vocab:[{head:"Repaso", sub:"Words we know", words:[[P.pulpo,"el pulpo","octopus"],[cal(1),"enero","January"],[P.primavera,"la primavera","spring"],["🐈🐈","dos gatos","two cats"],["🧺","mi canasta","my basket"],["🙏","por favor","please"]]}],
   sounds:[{title:"Celebramos los sonidos", syl:["m","s","p","l","b","t","n","ñ"], words:[["sopa","SO-pa"],["mano","MA-no"],["piña","PI-ña"]], tip:"Pick one word. Say it, clap it, and use it in a sentence.", talk:[["Hola. ¿Es tu canasta?","Hello. Is it your basket?"],["Sí. Es mi canasta.","Yes. It is my basket."],["Un vaso, por favor.","A cup, please."],["Aquí tienes.","Here you are."]]}],
   turns:[
     {dir:"🔊 Listen! Which picture? A, B, or C?", say:"el tiburón", q:"¿Cuál es?", choices:["🐬",P.tiburon,P.tortuga], c:1, ans:"el tiburón", en:"the shark"},
-    {dir:"🔊 Listen! Which picture? A, B, or C?", say:"el invierno", q:"¿Cuál es?", choices:["🌸","☀️","❄️"], c:2, ans:"el invierno", en:"winter"},
+    {dir:"🔊 Listen! Which picture? A, B, or C?", say:"el invierno", q:"¿Cuál es?", choices:[P.primavera,P.verano,P.invierno], c:2, ans:"el invierno", en:"winter"},
     {dir:"🔊 Listen! Which picture? A, B, or C?", say:"dos gatos", q:"¿Cuál es?", choices:["🐈","🐈🐈","🐈🐈🐈"], c:1, ans:"dos gatos", en:"two cats"},
     {dir:"Look at the picture. Answer in Spanish.", vis:P.pulpo, q:"¿Qué hay en el mar?", ans:"Hay un pulpo.", en:"There is an octopus."},
     {dir:"Look at our calendar. Say the whole answer.", vis:cal(1), q:"¿En qué mes estamos?", ans:"Estamos en enero.", en:"We are in January."},
