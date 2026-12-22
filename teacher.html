@@ -24,6 +24,11 @@
   .home-head{text-align:center; margin-bottom:2.5vh}
   .home-head h1{margin:0; font-size:clamp(32px,4.6vw,64px); letter-spacing:.5px}
   .home-head h1 span{color:#e4572e}
+  .vis svg.pos{width:1.9em!important;height:1.9em!important}
+  .choice svg.pos{width:1.5em!important;height:1.5em!important}
+  .qswitch{display:inline-flex; gap:0; margin-top:1.2vh; border:3px solid var(--ink); border-radius:999px; overflow:hidden; background:#fff}
+  .qswitch button{border:0; background:#fff; font:inherit; font-weight:800; font-size:clamp(14px,1.4vw,20px); padding:.35em 1.2em; cursor:pointer; color:var(--ink)}
+  .qswitch button[aria-pressed="true"]{background:var(--ink); color:#fff}
   .home-head p{margin:.4em 0 0; font-size:clamp(16px,1.7vw,24px); color:var(--soft)}
   .grid{
     width:100%; max-width:1400px; flex:1;
@@ -177,13 +182,14 @@
 <section id="home">
   <div class="home-head">
     <h1>¡Hola, <span>Nivel 2</span>! Práctica de español</h1>
-    <p>Spanish 2C &bull; 2A/3C &bull; 2B/3B &nbsp;|&nbsp; Quarter 2 &bull; Choose today's topic</p>
+    <p>Spanish 2C &bull; 2A/3C &bull; 2B/3B &nbsp;|&nbsp; <span id="qLabel">Quarter 2</span> &bull; Choose today's topic</p>
+    <div class="qswitch" role="group" aria-label="Choose the quarter"><button type="button" data-q="q2" onclick="setQuarter('q2')">Quarter 2</button><button type="button" data-q="q3" onclick="setQuarter('q3')">Quarter 3</button></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="home-foot">
     <button class="small-btn" onclick="toggleFull()">⛶ Full screen</button>
     <span>Keyboard: → Next &nbsp; ← Back &nbsp; Space = Show Answer &nbsp; H = Home</span>
-    <span>No class: Nov 11 &bull; Dec 23 &amp; 30 (winter break)</span>
+    <span id="qFoot"></span>
   </div>
 </section>
 
@@ -247,7 +253,7 @@ const P = {
   invierno:`<img class="ani" src="images/invierno.png" alt="el invierno" onerror="this.replaceWith('❄️')">`,
   nieve:`<img class="ani wide" src="images/nieve-y-sol.png" alt="snow in one place, sun in another" onerror="this.replaceWith('❄️⛄ ❓ 🌴☀️')">`
 };
-const TOPICS = [
+const TOPICS_Q2 = [
 {
   title:"Los animales del mar", en:"Ocean Animals", date:"Nov 18", ico:"🐙", color:"#0077b6",
   goal:"I can name animals in an ocean picture.<br>I can say what is there with <b>Hay…</b>",
@@ -269,6 +275,7 @@ const TOPICS = [
 },
 {
   title:"Repaso del mar + los meses", en:"Ocean Review + Months Preview", date:"Nov 25", ico:"🔁", color:"#8b5cf6",
+  tileNote:"2C and 2A/3C only",
   note:"Half day • 2C and 2A/3C only • No class for 2B/3B • No graded task",
   goal:"I can name sea animals again.<br>I can hear the names of some months.",
   vocab:[{head:"Repaso: el mar", sub:"Review: the sea", words:[["🐬","el delfín","dolphin"],[P.pulpo,"el pulpo","octopus"],[P.tiburon,"el tiburón","shark"],[P.tortuga,"la tortuga marina","sea turtle"]]},
@@ -409,6 +416,266 @@ const TOPICS = [
     frame:"", bank:[]}
 }
 ];
+
+/* =====================================================================
+   QUARTER 3 (textbook pp. 52–79, Weeks 16–24, from the Q3 pacing guide)
+   ===================================================================== */
+
+/* ---------- Q3 visual helpers ---------- */
+const num = n => `<svg viewBox="0 0 100 100" style="width:1em;height:1em;vertical-align:bottom"><rect x="5" y="5" width="90" height="90" rx="16" fill="#fff" stroke="#0077b6" stroke-width="5"/><text x="50" y="${n>9?67:69}" text-anchor="middle" font-size="${n>9?48:58}" font-weight="800" font-family="Segoe UI, Arial, sans-serif" fill="#1f2340">${n}</text></svg>`;   // number card
+const nums = (...ns) => ns.map(num).join(' ');
+/* groups of ten: k bars of 10 dots, plus loose ones */
+const tens = (k, ones = 0) => {
+  const w = 8 + k * 52 + (ones ? Math.ceil(ones / 5) * 26 + 8 : 0);
+  let s = `<svg viewBox="0 0 ${w} 130" style="height:1em;width:auto;vertical-align:bottom">`;
+  for (let i = 0; i < k; i++){
+    const x = 8 + i * 52;
+    s += `<rect x="${x}" y="5" width="44" height="120" rx="8" fill="#e8f4ff" stroke="#0077b6" stroke-width="3"/>`;
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) s += `<circle cx="${x + 13 + c * 18}" cy="${21 + r * 22}" r="8" fill="#e4572e"/>`;
+  }
+  const ox = 8 + k * 52 + 4;
+  for (let j = 0; j < ones; j++) s += `<circle cx="${ox + Math.floor(j / 5) * 26 + 10}" cy="${21 + (j % 5) * 22}" r="8" fill="#2a9d8f"/>`;
+  return s + '</svg>';
+};
+/* number chart 1–50 (the tens column is colored) */
+const chart50 = (mark = []) => {
+  let s = `<svg viewBox="0 0 504 254" style="height:2.3em;width:auto;vertical-align:bottom">`;
+  for (let n = 1; n <= 50; n++){
+    const r = Math.floor((n - 1) / 10), c = (n - 1) % 10, x = 2 + c * 50, y = 2 + r * 50;
+    const fill = mark.includes(n) ? '#ffcd28' : (n % 10 === 0 ? '#dbeafe' : '#fff');
+    s += `<rect x="${x}" y="${y}" width="50" height="50" fill="${fill}" stroke="#5a5f80" stroke-width="2"/><text x="${x + 25}" y="${y + 33}" text-anchor="middle" font-size="22" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#1f2340">${n}</text>`;
+  }
+  return s + '</svg>';
+};
+/* a box and a red ball: arriba, abajo, dentro, fuera */
+const bb = pos => {
+  const at = {arriba:[60,22], abajo:[60,108], dentro:[60,70], fuera:[104,86]}[pos];
+  const ball = `<circle cx="${at[0]}" cy="${at[1]}" r="10" fill="#e63946" stroke="#9b1c26" stroke-width="2"/><path d="M${at[0]-6} ${at[1]-4} q4 -5 9 -2" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/>`;
+  const back = `<rect x="30" y="52" width="60" height="44" fill="#f1d2a6" stroke="#8a5a2b" stroke-width="3"/>`;
+  const front = `<path d="M30 96 L30 80 L90 80 L90 96 Z" fill="#c8935a" stroke="#8a5a2b" stroke-width="3"/><line x1="30" y1="52" x2="18" y2="44" stroke="#8a5a2b" stroke-width="3"/><line x1="90" y1="52" x2="102" y2="44" stroke="#8a5a2b" stroke-width="3"/>`;
+  const inside = pos === 'dentro';
+  return `<svg class="pos" viewBox="8 8 108 112" style="width:1.15em;height:1.15em;vertical-align:bottom">${back}${inside ? ball : ''}${front}${inside ? '' : ball}</svg>`;
+};
+/* a house and a tree: the tree behind (detrás) or in front (delante) */
+const fb = which => {
+  const house = `<polygon points="22,52 60,22 98,52" fill="#e4572e" stroke="#9b2f16" stroke-width="3"/><rect x="30" y="52" width="60" height="44" fill="#ffe8b0" stroke="#9b6a16" stroke-width="3"/><rect x="52" y="70" width="16" height="26" fill="#8a5a2b"/>`;
+  const behind = `<rect x="94" y="40" width="7" height="30" fill="#8a5a2b"/><circle cx="97" cy="34" r="17" fill="#3bb273" stroke="#1b7f3a" stroke-width="3"/>`;
+  const front = `<rect x="80" y="76" width="9" height="34" fill="#8a5a2b"/><circle cx="84" cy="66" r="22" fill="#3bb273" stroke="#1b7f3a" stroke-width="3"/>`;
+  return `<svg class="pos" viewBox="18 10 92 102" style="width:1.15em;height:1.15em;vertical-align:bottom">${which === 'detras' ? behind + house : house + front}</svg>`;
+};
+/* left / right scene: first item on the left, second on the right */
+const lr = (a, b) => row([a, '⬅️'], [b, '➡️']);
+
+Object.assign(PIC_NAMES, {
+  fichas:"Lía and Tomás counting counters in five groups of ten (10, 20, 30, 40, 50)",
+  cuantas:"Lía with three groups of ten counters; Tomás adds five more counters",
+  sorpresa:"Lía with a bowl of soup; Tomás with a bar of soap; clothes in a basket; a rope beside it",
+  comunidad:"A teacher with a book, a doctor greeting Lía, a firefighter, and a baker with bread",
+  casa:"Lía looks at an empty house; then Tomás arrives at the door",
+  pelota:"A red ball above a box, below it, inside it, and outside it",
+  mapa:"Lía looks at a map: a house on the left, a school on the right, a tree behind the house",
+  cielo:"Lía looks at the ground and Tomás looks at the sky; sun and a cloud, then the moon at night",
+  repaso3:"Lía counting counters, the doctor, a ball in a box, and a cloud in the sky"
+});
+
+const TOPICS_Q3 = [
+{
+  title:"Contamos hasta cincuenta", en:"Numbers through fifty", date:"Jan 27", ico:"🔢", color:"#0077b6",
+  goal:"I can recognize numbers through 50.<br>I can count by tens: <b>diez, veinte, treinta…</b>",
+  vocab:[{head:"Contamos de diez en diez", sub:"Counting by tens", words:[[num(10),"diez","ten"],[num(20),"veinte","twenty"],[num(30),"treinta","thirty"],[num(40),"cuarenta","forty"],[num(50),"cincuenta","fifty"]]},
+         {head:"Más números", sub:"Tens and ones", words:[[num(31),"treinta y uno","thirty-one"],[num(41),"cuarenta y uno","forty-one"],[num(42),"cuarenta y dos","forty-two"]]}],
+  sounds:[{title:"Números en sílabas", syl:["diez","vein-te","trein-ta","cua-ren-ta","cin-cuen-ta"], words:[["veinte","VEIN-te"],["cuarenta","cua-REN-ta"],["cincuenta","cin-CUEN-ta"]], tip:"Keep vein together: VEIN-te, not ve-in-te. cua + ren + ta = cuarenta", talk:[["¿Qué número es?","What number is it?"],["Es cuarenta.","It is forty."],["Ahora cuenta: cuarenta y uno…","Now count: forty-one…"],["Cuarenta y dos, cuarenta y tres.","Forty-two, forty-three."]]}],
+  turns:[
+    {dir:"Listen carefully! What number is it? A, B, or C?", vis:num(30), q:"¿Qué número es?", choices:["trece","treinta","tres"], c:1, ans:"Es treinta.", en:"It is thirty."},
+    {dir:"Count by tens! What comes next?", vis:nums(10,20,30)+" ➜ ?", q:"diez, veinte, treinta, …", ans:"cuarenta", en:"forty"},
+    {dir:"Say the number with <b>Es…</b>", vis:num(50), q:"¿Qué número es?", ans:"Es cincuenta.", en:"It is fifty."},
+    {dir:"Count the groups of ten. A, B, or C?", vis:tens(4), q:"¿Qué número es?", choices:["cuatro","catorce","cuarenta"], c:2, ans:"Es cuarenta.", en:"Four groups of ten make forty."},
+    {tell:true, pic:"fichas", title:"¡Llegamos a cincuenta!", lines:["Lía cuenta diez fichas.","Tomás cuenta veinte fichas.","Juntos cuentan treinta y cuarenta.","¡Llegan a cincuenta!"]},
+    {pic:"fichas", dir:"Answer about the story. A, B, or C?", q:"¿Qué número es <b>diez</b>?", choices:["1","10","12"], c:1, ans:"10", en:"diez = 10"},
+    {pic:"fichas", dir:"Count by tens. A, B, or C?", q:"Treinta, cuarenta, …", choices:["cuarenta y uno","cincuenta","sesenta"], c:1, ans:"Cincuenta.", en:"Fifty comes after forty."},
+    {dir:"How do you say this number?", vis:num(31), q:"¿Cómo se dice?", ans:"treinta y uno", en:"thirty-one (treinta + y + uno)"},
+    {dir:"Partner game! Point to a number. Your partner says it.", vis:chart50([10,20,30,40,50]), q:"¿Qué número es?", ans:"Es cuarenta y dos.", en:"Any number works! Example: It is 42."}
+  ],
+  task:{title:"Cuatro grupos de diez", en:"Make four groups of ten",
+    steps:["Draw four groups of ten dots.","Write <b>40</b> and <b>cuarenta</b>.","Say: <b>Es cuarenta.</b>"],
+    frame:"Es cuarenta.", bank:["diez","veinte","treinta","cuarenta","cincuenta"]}
+},
+{
+  title:"¿Cuántos hay? + nuestro picnic", en:"Counting + Section One project", date:"Feb 3", ico:"🧺", color:"#2a9d8f",
+  goal:"I can count groups and answer <b>¿Cuántos hay?</b><br>I can talk about my picnic with numbers.",
+  vocab:[{head:"¿Cuántos hay?", sub:"How many are there?", words:[[num(21),"veintiuno","twenty-one"],[num(22),"veintidós","twenty-two"],[num(35),"treinta y cinco","thirty-five"],[num(42),"cuarenta y dos","forty-two"]]},
+         {head:"Nuestro picnic", sub:"Our picnic", words:[["👋","hola","hello"],["🙋🧺","mi canasta","my basket"],[glass()+glass(),"dos vasos","two cups"],["🍎🍌🍇","la fruta","fruit"],["👋","hasta luego","see you later"]]}],
+  sounds:[{title:"Números largos", syl:["vein-ti-dós","trein-ta y cin-co","cua-ren-ta y dos"], words:[["veintidós","vein-ti-DÓS"],["treinta","TREIN-ta"],["cinco","CIN-co"]], tip:"y means and: treinta + y + cinco = treinta y cinco", talk:[["¿Cuántos hay?","How many are there?"],["Hay cuarenta y dos.","There are forty-two."],["Contemos juntos.","Let's count together."],["Cuarenta y uno, cuarenta y dos.","Forty-one, forty-two."]]},
+          {title:"Repaso: m, s, p, l, b, t, n, ñ", syl:["m","s","p","l","b","t","n","ñ"], words:[["sopa","SO-pa"],["mano","MA-no"],["piña","PI-ña"]], tip:"Pick one word. Say it, clap it, and use it in a sentence.", talk:[["Hola. ¿Es tu canasta?","Hello. Is it your basket?"],["Sí. Es mi canasta.","Yes. It is my basket."],["¿Cuántas manzanas hay?","How many apples are there?"],["Hay tres manzanas.","There are three apples."]]}],
+  turns:[
+    {dir:"Count the tens, then the ones. A, B, or C?", vis:tens(2,2), q:"¿Cuántos hay?", choices:["veinte","doce","veintidós"], c:2, ans:"Hay veintidós.", en:"There are twenty-two."},
+    {dir:"Count! Answer with <b>Hay…</b>", vis:tens(3,5), q:"¿Cuántos hay?", ans:"Hay treinta y cinco.", en:"There are thirty-five."},
+    {dir:"Count carefully. A, B, or C?", vis:tens(4,2), q:"¿Cuántos hay?", choices:["veinticuatro","cuarenta y dos","treinta y dos"], c:1, ans:"Hay cuarenta y dos.", en:"There are forty-two."},
+    {tell:true, pic:"cuantas", title:"¿Cuántas fichas hay?", lines:["Lía tiene treinta fichas.","Tomás pone cinco fichas más.","¿Cuántas fichas hay?","Hay treinta y cinco fichas."]},
+    {pic:"cuantas", dir:"Answer about the story. A, B, or C?", q:"¿Cuántas fichas tiene Lía?", choices:["tres","trece","treinta"], c:2, ans:"Treinta.", en:"Lía has thirty."},
+    {pic:"cuantas", dir:"Answer about the story. A, B, or C?", q:"¿Cuántas fichas pone Tomás?", choices:["cinco","quince","cincuenta"], c:0, ans:"Cinco.", en:"Tomás adds five."},
+    {pic:"cuantas", dir:"One more question about the story!", q:"¿Cuántas fichas hay ahora?", ans:"Hay treinta y cinco fichas.", en:"There are thirty-five counters."},
+    {dir:"Our picnic! Count with <b>Hay…</b>", vis:"🍎🍎🍎 "+glass()+glass(), q:"¿Qué hay en el picnic?", ans:"Hay tres manzanas y dos vasos.", en:"There are three apples and two cups."},
+    {dir:"Your partner asks you. Answer <b>yes</b>.", vis:"🙋🧺", q:"Hola. ¿Es tu canasta?", ans:"Sí. Es mi canasta.", en:"Yes. It is my basket."},
+    {dir:"Your turn! Show your picnic. Say hello, name a thing, and count it.", vis:"🧺 "+blanket()+" 🍎🍎", q:"Hola. En mi picnic hay…", ans:"Hola. Es mi canasta. Hay dos manzanas.", en:"Example: Hello. It is my basket. There are two apples."}
+  ],
+  task:{title:"Nuestro picnic en español", en:"Section One project: my picnic",
+    steps:["Draw your picnic: <b>2 things</b> and <b>a food</b>.","Add a number: <b>Hay dos vasos.</b>","Show a partner. Say hello, name a thing, and count it."],
+    frame:"Hola. Es mi ____. Hay ____ ____.", bank:["la canasta","la manta","el plato","el vaso","la servilleta","la fruta","manzanas"]}
+},
+{
+  title:"Palabras que nos sorprenden", en:"Words that trick us", date:"Feb 10", ico:"🧼", color:"#8b5cf6",
+  goal:"I can check what a word means with a picture.<br>I can tell <b>sopa</b> from <b>jabón</b> and <b>ropa</b> from <b>cuerda</b>.",
+  words:[["🍲","la sopa","soup (not soap!)"],["🧼","el jabón","soap"],["👕👖","la ropa","clothes (not rope!)"],["🪢","la cuerda","rope"]],
+  sounds:[{title:"La letra c: ca, co, cu", syl:["ca","co","cu"], words:[["casa","CA-sa"],["copa","CO-pa"],["cubo","CU-bo"]], tip:"Before a, o, and u, c sounds like the start of casa. ca + sa = casa", talk:[["¿Es sopa?","Is it soup?"],["Sí, es sopa.","Yes, it is soup."],["¿Y esto?","And this?"],["Esto es jabón, no sopa.","This is soap, not soup."]]}],
+  turns:[
+    {dir:"Be careful! <b>Sopa</b> looks like soap. What is it? A or B?", vis:"🍲", q:"¿Qué es?", choices:["Es sopa.","Es jabón."], c:0, ans:"Es sopa.", en:"It is soup."},
+    {dir:"What is it? A or B?", vis:"🧼", q:"¿Qué es?", choices:["Es sopa.","Es jabón."], c:1, ans:"Es jabón.", en:"It is soap."},
+    {dir:"<b>Ropa</b> looks like rope. What does it mean? A or B?", vis:"👕👖", q:"la ropa = ?", choices:["rope","clothes"], c:1, ans:"la ropa = clothes", en:"Ropa means clothes."},
+    {dir:"Say it in Spanish.", vis:"🪢", q:"¿Qué es?", ans:"Es la cuerda.", en:"It is the rope."},
+    {tell:true, pic:"sorpresa", title:"¿Sopa o jabón?", lines:["Lía tiene sopa en un plato.","Tomás tiene jabón.","La ropa está en la canasta.","La cuerda está al lado."]},
+    {pic:"sorpresa", dir:"Answer about the story. A, B, or C?", q:"¿Qué palabra es <i>soup</i>?", choices:["sopa","jabón","ropa"], c:0, ans:"Sopa.", en:"Sopa means soup."},
+    {pic:"sorpresa", dir:"Answer about the story. A or B?", q:"¿Qué palabra es <i>clothes</i>?", choices:["cuerda","ropa"], c:1, ans:"Ropa.", en:"Ropa means clothes."},
+    {pic:"sorpresa", dir:"Think! A or B?", q:"¿Hay jabón en la sopa?", choices:["Sí.","No."], c:1, ans:"No. El jabón no es sopa.", en:"No! Jabón means soap."},
+    {dir:"Partner game! Point to a picture and ask.", vis:"🍲 🧼 👕 🪢", q:"¿Es sopa?", ans:"Sí, es sopa. / No, es jabón.", en:"Example answers."}
+  ],
+  task:{title:"Sopa y jabón", en:"Draw soup and soap",
+    steps:["Draw <b>sopa</b> in one box.","Draw <b>jabón</b> in another box.","Label them. Say: <b>Sí, es sopa.</b>"],
+    frame:"Sí, es sopa.", bank:["la sopa","el jabón","la ropa","la cuerda"]}
+},
+{
+  title:"Personas de mi comunidad", en:"People in my community", date:"Feb 17", ico:"👩‍⚕️", color:"#e4572e",
+  goal:"I can name people who work in my community.<br>I can answer <b>¿Quién es?</b>",
+  words:[["👨‍🏫","el maestro","teacher (la maestra)"],["👩‍⚕️","la médica","doctor (el médico)"],["👩‍🚒","la bombera","firefighter (el bombero)"],["👨‍🍳🥖","el panadero","baker (la panadera)"]],
+  sounds:[{title:"c y q: ce, ci, que, qui", syl:["ce","ci","que","qui"], words:[["cero","CE-ro"],["cinco","CIN-co"],["queso","QUE-so"]], tip:"ce and ci start with an s sound. In que and qui, the u is silent: que + so = queso", talk:[["¿Quién es?","Who is it?"],["Es la médica.","It is the doctor."],["Hola. Buenos días.","Hello. Good morning."],["¡Buenos días!","Good morning!"]]}],
+  turns:[
+    {dir:"Who is it? A, B, or C?", vis:"👩‍⚕️", q:"¿Quién es?", choices:["la bombera","la médica","el maestro"], c:1, ans:"Es la médica.", en:"It is the doctor."},
+    {dir:"Answer with <b>Es…</b>", vis:"👩‍🚒🚒", q:"¿Quién es?", ans:"Es la bombera.", en:"It is the firefighter."},
+    {dir:"Who has bread? A or B?", vis:"🥖🍞", q:"¿Quién tiene pan?", choices:["el panadero","el maestro"], c:0, ans:"El panadero.", en:"The baker has bread."},
+    {tell:true, pic:"comunidad", title:"Personas de mi comunidad", lines:["El maestro tiene un libro.","La médica saluda a Lía.","La bombera está aquí.","El panadero tiene pan."]},
+    {pic:"comunidad", dir:"Answer about the story. A, B, or C?", q:"¿Quién tiene un libro?", choices:["el maestro","la médica","el panadero"], c:0, ans:"El maestro.", en:"The teacher has a book."},
+    {pic:"comunidad", dir:"Answer about the story.", q:"¿Quién tiene pan?", ans:"El panadero.", en:"The baker has bread."},
+    {pic:"comunidad", dir:"How do you say <i>firefighter</i> in the story?", q:"firefighter = ?", ans:"la bombera", en:"la bombera (or el bombero)"},
+    {dir:"Match! Who uses this? A, B, or C?", vis:"📚", q:"¿Quién es?", choices:["el maestro","la bombera","el panadero"], c:0, ans:"Es el maestro.", en:"It is the teacher."},
+    {dir:"Your turn! Pick a person. Your partner asks <b>¿Quién es?</b>", vis:"👨‍🏫 👩‍⚕️ 👩‍🚒 👨‍🍳", q:"¿Quién es?", ans:"Es el panadero.", en:"Any choice works!"}
+  ],
+  task:{title:"Una persona de mi comunidad", en:"Draw a community worker",
+    steps:["Draw a person who works in your community.","Write who it is.","Show it and say <b>Es…</b>"],
+    frame:"Es el ____. &nbsp; Es la ____.", bank:["el maestro / la maestra","el médico / la médica","el bombero / la bombera","el panadero / la panadera"]}
+},
+{
+  title:"No hay nadie", en:"No one and nobody", date:"Feb 24", ico:"🏠", color:"#5b8c2a",
+  goal:"I can tell if someone is in a picture.<br>I can say <b>No hay nadie</b> or <b>Hay alguien</b>.",
+  words:[["🏠","No hay nadie.","There is nobody."],["🏠👧","Hay alguien.","There is someone."],["🙅","nadie","no one / nobody"],["🙋","alguien","someone"]],
+  sounds:[{title:"La letra g: ga, go, gu", syl:["ga","go","gu"], words:[["gato","GA-to"],["gota","GO-ta"],["gusano","gu-SA-no"]], tip:"Use the g sound from gato. ga + to = gato", talk:[["¿Hay alguien?","Is anyone there?"],["No hay nadie.","There is nobody."],["¡Ahora hay alguien!","Now there is someone!"],["¡Hola!","Hello!"]]}],
+  turns:[
+    {dir:"Look inside. A or B?", vis:"🏠", q:"¿Hay alguien?", choices:["Hay alguien.","No hay nadie."], c:1, ans:"No hay nadie.", en:"There is nobody."},
+    {dir:"Look again! A or B?", vis:"🏠👧", q:"¿Hay alguien?", choices:["Hay alguien.","No hay nadie."], c:0, ans:"Hay alguien.", en:"There is someone."},
+    {dir:"Careful! A cat is not a person. A or B?", vis:"🏠🐈", q:"¿Hay alguien?", choices:["Hay alguien.","No hay nadie."], c:1, ans:"No hay nadie.", en:"There is nobody. Animals do not count as people here!"},
+    {tell:true, pic:"casa", title:"¿Hay alguien?", lines:["Lía mira la casa.","¿Hay alguien? pregunta Lía.","No hay nadie.","Tomás llega. ¡Ahora hay alguien!"]},
+    {pic:"casa", dir:"Answer about the story. A or B?", q:"Al principio, ¿hay alguien?", choices:["Sí.","No."], c:1, ans:"No. No hay nadie.", en:"No. Nobody is there at first."},
+    {pic:"casa", dir:"Answer about the story. A or B?", q:"¿Quién llega?", choices:["Lía","Tomás"], c:1, ans:"Tomás.", en:"Tomás arrives."},
+    {dir:"The room is empty. What do you say?", vis:"🛋️🪴", q:"¿Hay alguien?", ans:"No hay nadie.", en:"There is nobody."},
+    {dir:"What does <b>nadie</b> mean? A, B, or C?", q:"nadie = ?", choices:["someone","two people","no one"], c:2, ans:"nadie = no one", en:"nadie means no one / nobody."}
+  ],
+  task:{title:"¿Hay alguien?", en:"Draw an empty room and a room with a person",
+    steps:["Draw a room with <b>no one</b> in it.","Draw a room with <b>a person</b> in it.","Label them: <b>No hay nadie</b> and <b>Hay alguien</b>."],
+    frame:"No hay nadie. &nbsp; Hay alguien.", bank:["nadie","alguien","No hay nadie.","Hay alguien."]}
+},
+{
+  title:"Arriba, abajo, dentro y fuera", en:"¿Dónde está? Part 1", date:"Mar 3", ico:"📦", color:"#f59e0b",
+  goal:"I can follow simple position clues.<br>I can say where the ball is with <b>Está…</b>",
+  words:[[bb('arriba'),"arriba","up / above"],[bb('abajo'),"abajo","down / below"],[bb('dentro'),"dentro","inside"],[bb('fuera'),"fuera","outside"]],
+  sounds:[{title:"Más g: ge, gi, gue, gui", syl:["ge","gi","gue","gui"], words:[["gente","GEN-te"],["girasol","gi-ra-SOL"],["guitarra","gui-TA-rra"]], tip:"ge and gi have a soft, breathy sound. In gue and gui, the u is silent: gui + ta + rra = guitarra", talk:[["¿Dónde está la pelota?","Where is the ball?"],["Está dentro.","It is inside."],["¿Y ahora?","And now?"],["Ahora está fuera.","Now it is outside."]]}],
+  turns:[
+    {dir:"Where is the ball? A, B, or C?", vis:bb('arriba'), q:"¿Dónde está la pelota?", choices:["abajo","arriba","dentro"], c:1, ans:"Está arriba.", en:"It is above."},
+    {dir:"Answer with <b>Está…</b>", vis:bb('dentro'), q:"¿Dónde está la pelota?", ans:"Está dentro.", en:"It is inside."},
+    {dir:"Where is the ball now? A or B?", vis:bb('fuera'), q:"¿Dónde está la pelota?", choices:["Está dentro.","Está fuera."], c:1, ans:"Está fuera.", en:"It is outside."},
+    {tell:true, pic:"pelota", title:"¿Dónde está la pelota?", lines:["La pelota está arriba.","Ahora está abajo.","La pelota está dentro de la caja.","Ahora está fuera de la caja."]},
+    {pic:"pelota", dir:"Answer about the story. A, B, or C?", q:"¿Qué palabra es <i>inside</i>?", choices:["fuera","dentro","arriba"], c:1, ans:"Dentro.", en:"Dentro means inside."},
+    {pic:"pelota", dir:"Answer about the story. A or B?", q:"¿Qué palabra es <i>below</i>?", choices:["abajo","arriba"], c:0, ans:"Abajo.", en:"Abajo means below."},
+    {pic:"pelota", dir:"One more question about the story!", q:"Al final, ¿dónde está la pelota?", ans:"Está fuera de la caja.", en:"It is outside the box."},
+    {dir:"Point to where the ball is, then say it.", vis:bb('abajo'), q:"¿Dónde está la pelota?", ans:"Está abajo.", en:"It is below."},
+    {dir:"Your turn! Give your partner a clue.", vis:bb('arriba')+" "+bb('abajo')+" "+bb('dentro')+" "+bb('fuera'), q:"¿Dónde está la pelota?", ans:"Está dentro.", en:"Any answer works!"}
+  ],
+  task:{title:"Dentro y fuera", en:"Draw a ball inside and outside a box",
+    steps:["Draw a box with a ball <b>inside</b>.","Draw another ball <b>outside</b> the box.","Point and say: <b>Está dentro. Está fuera.</b>"],
+    frame:"Está dentro. &nbsp; Está fuera.", bank:["arriba","abajo","dentro","fuera"]}
+},
+{
+  title:"Izquierda, derecha, delante y detrás", en:"¿Dónde está? Part 2", date:"Mar 10", ico:"🗺️", color:"#0f7f80",
+  goal:"I can follow a short picture route.<br>I can use a location word to help a partner.",
+  words:[["⬅️","izquierda","left"],["➡️","derecha","right"],[fb('delante'),"delante","in front"],[fb('detras'),"detrás","behind"]],
+  sounds:[{title:"La letra j", syl:["ja","je","ji","jo","ju"], words:[["jabón","ja-BÓN"],["jirafa","ji-RA-fa"],["jugo","JU-go"]], tip:"j is a soft, breathy sound. It is not the j in jam. ju + go = jugo", talk:[["¿Dónde está la escuela?","Where is the school?"],["Está a la derecha.","It is on the right."],["¿Y la casa?","And the house?"],["A la izquierda.","On the left."]]}],
+  turns:[
+    {dir:"Where is the house? A or B?", vis:lr('🏠','🏫'), q:"¿Dónde está la casa?", choices:["a la izquierda","a la derecha"], c:0, ans:"Está a la izquierda.", en:"It is on the left."},
+    {dir:"Answer with <b>Está…</b>", vis:lr('🏠','🏫'), q:"¿Dónde está la escuela?", ans:"Está a la derecha.", en:"It is on the right."},
+    {dir:"Where is the tree? A or B?", vis:fb('detras'), q:"¿Dónde está el árbol?", choices:["delante de la casa","detrás de la casa"], c:1, ans:"Está detrás de la casa.", en:"It is behind the house."},
+    {tell:true, pic:"mapa", title:"Lía mira el mapa", lines:["Lía mira el mapa.","La casa está a la izquierda.","La escuela está a la derecha.","El árbol está detrás de la casa."]},
+    {pic:"mapa", dir:"Answer about the story. A or B?", q:"¿Qué está a la izquierda?", choices:["la casa","la escuela"], c:0, ans:"La casa.", en:"The house is on the left."},
+    {pic:"mapa", dir:"Answer about the story.", q:"¿Qué está a la derecha?", ans:"La escuela.", en:"The school is on the right."},
+    {pic:"mapa", dir:"Answer about the story. A or B?", q:"¿Dónde está el árbol?", choices:["delante de la casa","detrás de la casa"], c:1, ans:"Detrás de la casa.", en:"Behind the house."},
+    {dir:"Raise your RIGHT hand! Which word is it? A or B?", vis:"✋", q:"right = ?", choices:["izquierda","derecha"], c:1, ans:"derecha", en:"right"},
+    {dir:"Your turn! Give your partner a map clue.", vis:lr('🏠','🏫'), q:"¿Dónde está…?", ans:"La casa está a la izquierda.", en:"Example: The house is on the left."}
+  ],
+  task:{title:"Mi mapa", en:"Draw a house on the left and a school on the right",
+    steps:["Draw a <b>house</b> on the <b>left</b>.","Draw a <b>school</b> on the <b>right</b>.","Point and say: <b>Está a la izquierda. Está a la derecha.</b>"],
+    frame:"Está a la izquierda. &nbsp; Está a la derecha.", bank:["izquierda","derecha","delante","detrás"]}
+},
+{
+  title:"La tierra y el cielo", en:"Land and sky", date:"Mar 17", ico:"🌙", color:"#1d4ed8",
+  goal:"I can find land and sky in a picture.<br>I can say what I see with <b>Veo…</b>",
+  words:[["🏞️","la tierra","land / ground"],["🌤️","el cielo","sky"],["☀️","el sol","sun"],["🌙","la luna","moon"],["☁️","la nube","cloud"]],
+  sounds:[{title:"La letra d", syl:["da","de","di","do","du"], words:[["dedo","DE-do"],["dado","DA-do"],["duna","DU-na"]], tip:"Touch near your top teeth for d. Between vowels it is soft: de + do = dedo", talk:[["¿Qué ves?","What do you see?"],["Veo una nube.","I see a cloud."],["¿Dónde está?","Where is it?"],["Está en el cielo.","It is in the sky."]]}],
+  turns:[
+    {dir:"What is it? A, B, or C?", vis:"☁️", q:"¿Qué es?", choices:["el sol","la nube","la luna"], c:1, ans:"Es una nube.", en:"It is a cloud."},
+    {dir:"Answer with <b>Veo…</b>", vis:"🌙", q:"¿Qué ves?", ans:"Veo la luna.", en:"I see the moon."},
+    {dir:"Sky or ground? A or B?", vis:"🌸", q:"¿Dónde está la flor?", choices:["en el cielo","en la tierra"], c:1, ans:"Está en la tierra.", en:"It is on the ground."},
+    {dir:"Sky or ground? A or B?", vis:"☀️", q:"¿Dónde está el sol?", choices:["en el cielo","en la tierra"], c:0, ans:"Está en el cielo.", en:"It is in the sky."},
+    {tell:true, pic:"cielo", title:"Por la mañana y por la noche", lines:["Lía mira la tierra.","Tomás mira el cielo.","Por la mañana ven el sol y una nube.","Por la noche ven la luna."]},
+    {pic:"cielo", dir:"Answer about the story. A or B?", q:"¿Quién mira la tierra?", choices:["Lía","Tomás"], c:0, ans:"Lía.", en:"Lía looks at the ground."},
+    {pic:"cielo", dir:"Answer about the story. A or B?", q:"¿Qué ven por la mañana?", choices:["el sol y una nube","la luna"], c:0, ans:"El sol y una nube.", en:"The sun and a cloud."},
+    {pic:"cielo", dir:"One more question about the story!", q:"¿Qué ven por la noche?", ans:"La luna.", en:"In this story, they see the moon at night."},
+    {dir:"Your turn! Look out the window. What do you see?", vis:"☀️ ☁️ 🌙 🌳", q:"¿Qué ves?", ans:"Veo una nube.", en:"Any answer works!"}
+  ],
+  task:{title:"La tierra y el cielo", en:"Draw land and sky",
+    steps:["Draw the sky and the ground.","Add one thing in the <b>sky</b> and one thing on the <b>ground</b>.","Name them. Say: <b>Veo…</b>"],
+    frame:"Veo ____ en el cielo. &nbsp; Veo ____ en la tierra.", bank:["el sol","la luna","la nube","un árbol","una flor"]}
+},
+{
+  title:"Repaso del trimestre", en:"Quarter 3 review", date:"Apr 7", ico:"⭐", color:"#14b8a6",
+  tileNote:"Review + make-up day",
+  note:"Review + make-up day • Students who missed a graded task can make it up today",
+  goal:"I can use words from this quarter.<br>I can show what I understand.",
+  vocab:[{head:"Repaso", sub:"Words we know", words:[[num(40),"cuarenta","forty"],["🍲","la sopa","soup"],["👩‍⚕️","la médica","doctor"],["🏠","No hay nadie.","There is nobody."],[bb('dentro'),"dentro","inside"],["➡️","derecha","right"],["☁️","la nube","cloud"]]}],
+  sounds:[{title:"Repaso: c, g, j, d", syl:["ca","ce","ga","ge","ja","da"], words:[["casa","CA-sa"],["gato","GA-to"],["jugo","JU-go"]], tip:"Same letter, different sounds: ca / ce and ga / ge.", talk:[["¿Cuántos hay?","How many are there?"],["Hay treinta y cinco.","There are thirty-five."],["¿Dónde está la pelota?","Where is the ball?"],["Está fuera.","It is outside."]]}],
+  turns:[
+    {dir:"🔊 Listen! Which number? A, B, or C?", say:"cuarenta y dos", q:"¿Cuál es?", choices:[num(24),num(42),num(32)], c:1, ans:"cuarenta y dos", en:"forty-two"},
+    {dir:"🔊 Listen! Which person? A, B, or C?", say:"la bombera", q:"¿Cuál es?", choices:["👩‍🚒","👩‍⚕️","👨‍🍳"], c:0, ans:"la bombera", en:"the firefighter"},
+    {dir:"🔊 Listen! Where is the ball? A, B, or C?", say:"fuera", q:"¿Cuál es?", choices:[bb('dentro'),bb('fuera'),bb('arriba')], c:1, ans:"fuera", en:"outside"},
+    {dir:"Count and answer with <b>Hay…</b>", vis:tens(3,5), q:"¿Cuántos hay?", ans:"Hay treinta y cinco.", en:"There are thirty-five."},
+    {dir:"Careful! A or B?", vis:"🧼", q:"¿Es sopa?", choices:["Sí, es sopa.","No, es jabón."], c:1, ans:"No, es jabón.", en:"No, it is soap."},
+    {dir:"Look inside. What do you say?", vis:"🏠", q:"¿Hay alguien?", ans:"No hay nadie.", en:"There is nobody."},
+    {tell:true, pic:"repaso3", title:"Un día con Lía", lines:["Lía cuenta cuarenta fichas.","La médica saluda a Lía.","La pelota está dentro de la caja.","Lía ve una nube en el cielo."]},
+    {pic:"repaso3", dir:"Answer about the story. A, B, or C?", q:"¿Cuántas fichas cuenta Lía?", choices:["catorce","cuarenta","cuatro"], c:1, ans:"Cuarenta.", en:"Forty."},
+    {pic:"repaso3", dir:"Answer about the story. A or B?", q:"¿Dónde está la pelota?", choices:["dentro de la caja","fuera de la caja"], c:0, ans:"Dentro de la caja.", en:"Inside the box."},
+    {pic:"repaso3", dir:"Answer about the story.", q:"¿Qué ve Lía en el cielo?", ans:"Lía ve una nube.", en:"Lía sees a cloud."},
+    {dir:"Your turn! Look at the map and give a clue.", vis:lr('🏠','🏫'), q:"¿Dónde está la escuela?", ans:"Está a la derecha.", en:"It is on the right."}
+  ],
+  task:{title:"¿Qué entiendes?", en:"Interactive review + make-ups",
+    steps:["Listen to each question.","Point, say, or type your answer.","Missed a graded task? Today you can make it up!"],
+    frame:"", bank:[]}
+}
+];
+
+/* ---------- quarters: Q3 opens on its own from Jan 25 ---------- */
+const QUARTERS = {
+  q2:{ label:'Quarter 2', topics:TOPICS_Q2, foot:'No class: Nov 11 &bull; Dec 23 &amp; 30 (winter break)' },
+  q3:{ label:'Quarter 3', topics:TOPICS_Q3, foot:'Spring break: Mar 22 – Apr 4 (no class Mar 24 &amp; 31) &bull; Quarter ends Apr 9' }
+};
+let QK = new Date().toLocaleDateString('en-CA') >= '2027-01-25' ? 'q3' : 'q2';
+let TOPICS = QUARTERS[QK].topics;
+function setQuarter(k){ QK = k; TOPICS = QUARTERS[k].topics; buildHome(); }
 /* ---------- state ---------- */
 let t = null;      // topic index
 let s = 0;         // slide index: title, goal, vocab page(s), turns, end
@@ -417,10 +684,13 @@ const $ = id => document.getElementById(id);
 
 /* ---------- home ---------- */
 function buildHome(){
+  $('qLabel').textContent = QUARTERS[QK].label;
+  $('qFoot').innerHTML = QUARTERS[QK].foot;
+  document.querySelectorAll('.qswitch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === QK)));
   $('grid').innerHTML = TOPICS.map((tp,i)=>`
     <button class="topic-btn" style="--c:${tp.color}" onclick="openTopic(${i})">
       <span class="ico">${tp.ico}</span>
-      <span><div class="t">${tp.title}</div><div class="s">${tp.en} &bull; ${tp.date}</div>${tp.note?`<div class="n">2C and 2A/3C only</div>`:''}</span>
+      <span><div class="t">${tp.title}</div><div class="s">${tp.en} &bull; ${tp.date}</div>${tp.tileNote?`<div class="n">${tp.tileNote}</div>`:''}</span>
     </button>`).join('');
 }
 function goHome(){
